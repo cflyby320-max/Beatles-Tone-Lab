@@ -18,6 +18,13 @@ every preset carries a year, a gear chain, and a short story note, not just a so
 
 ---
 
+## Proposed next phase
+
+See the [NAM A2 Web Studio PRD](beatles-tone-lab-04-a2-web-prd.md),
+[responsive visual system](DESIGN.md), and
+[design-tool evaluation](docs/design-tool-evaluation.md). These proposals do not replace
+the adopted v1 PRD until the owner approves them.
+
 ## Developer quick start
 
 ```bash

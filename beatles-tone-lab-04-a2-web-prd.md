@@ -49,9 +49,9 @@ for unconfirmed placeholder IR and riff assets still applies.
 2. Show TONE3000's full logo, “Powered by TONE3000,” and a link before redirecting. Use
    neutral integration copy; do not say “partnered with” or imply endorsement without
    written approval. Confirm the exact intro wording against TONE3000's design requirements.
-3. Use the supported OAuth 2.0 PKCE Select or Load Tone prompt flow. TONE3000 owns sign-in
-   and catalog selection. The user must request each model download through the
-   authenticated flow. Validate the redirect state; if the user cancels selection but
+3. Use the supported OAuth 2.0 PKCE Select or Load Tone prompt flow with architecture=2.
+   TONE3000 owns sign-in and catalog selection. The user must request each model download
+   through the authenticated flow. Validate the redirect state; if the user cancels selection but
    returns a valid authorization code, keep the session available without downloading a
    model until they make a separate load request.
 4. Fetch the selected tone's A2 model list and metadata with that user's bearer token. If
@@ -154,8 +154,9 @@ selected audio output.
 
 Browser UI and network code do not run in the render callback. Model selection, download,
 validation, chain construction, and disposal happen asynchronously off the render path.
-Once ready, replace the active chain with a short click-free crossfade. Do not run two
-neural chains during a swap on a constrained device unless profiling proves it safe.
+Keep the working chain active while downloading. When the new model is ready, fade output
+down, swap the single active NAM node/stage, then fade output up. Do not render two NAM
+chains for a crossfade in the pilot.
 
 The NAM node runs in an AudioWorklet; use the official WebAssembly package rather than
 implementing or training a NAM engine in this project. The package supports A2 models,
@@ -174,15 +175,19 @@ refresh tokens in memory for the active tab and session state only. Reconnect wh
 rather than persisting long-lived credentials across browser restarts. Do not collect
 profile data except metadata required by the integration UI.
 
-Download a model only after a user action. The NAM WASM convenience fetchModel helper
+Request architecture=2 explicitly on the OAuth Select/Load flow, authenticated tone
+metadata request, and model-list request. Download a model only after a user action. The
+NAM WASM convenience fetchModel helper
 does not accept a TONE3000 bearer header and caches fetched models by URL, so the adapter
 must fetch the selected model URL itself with the user's Authorization header and
-no-store cache behavior, then pass the in-memory model text to loadModel. Bypass service
-worker caching for all provider requests. Hold model bytes only in memory and dispose of
-the NAM node on unload, sign-out, authorization failure, or session end. Preserve creator
-and license information. Prove model URL CORS in Phase B. If direct browser requests fail
-because of CORS or provider flow constraints, ask TONE3000 for an approved integration
-path; do not silently add a proxy that pools or intermediates user accounts.
+no-store cache behavior, then pass the in-memory model text to loadModel. Set cache:
+no-store on every authenticated TONE3000 GET, including tone metadata and model lists, and
+bypass service-worker caching for all provider requests. Hold model bytes only in memory
+and dispose of the NAM node on unload, sign-out, authorization failure, or session end.
+Preserve creator and license information. Prove model URL CORS in Phase B. If direct
+browser requests fail because of CORS or provider flow constraints, ask TONE3000 for an
+approved integration path; do not silently add a proxy that pools or intermediates user
+accounts.
 
 ### Deployment and build
 
@@ -277,7 +282,7 @@ responsive operating layout.
 | Phase | Outcome | Exit evidence |
 |---|---|---|
 | A. M5 public-demo cleanup (parallel) | Clear current placeholder audio and finish existing M5 owner gates | Public demo remains blocked until existing M5 criteria pass |
-| B. A2 desktop spike | Load one user-authorized Get Back amp capture in current Chrome app; reuse current Play and Listen paths; prove direct OAuth and model URL CORS | One capture loads/unloads, current interface plays without dropout, provider metadata/license shown, size and latency recorded |
+| B. A2 desktop spike | Load one user-authorized Get Back amp capture in current Chrome app; reuse current Play and Listen paths; prove direct OAuth, API/model CORS, and exact provider origins for CSP | One capture loads/unloads, current interface plays without dropout, provider metadata/license shown, size and latency recorded |
 | C. A2 platform check | Try the same minimal path on one iPhone or iPad with the owner's interface before broad UI work | Live input plus Listen verified, or platform limitation written down and a product decision made |
 | D. Minimal integration and visual pass | Add only the small NAM adapter and responsive presentation for the proven path; preserve other presets and current engine | Browser review at phone/tablet/desktop; current six studies remain available; no provider model cached |
 | E. Expansion | Add more capture-backed studies only after the pilot is stable and each mapping is researched, licensed, and ear-reviewed | One preset at a time, with owner validation and current provider terms checked |
@@ -321,7 +326,7 @@ needs listening and research.
 | Risk or decision | Proposed treatment |
 |---|---|
 | Safari/iOS real-time CPU and input/output routing vary by device/interface | Phase C must prove the minimal path on one device before broader UI work; owner physical-device checks remain release gates |
-| Provider CORS or API contract changes | Use direct supported flow; ask provider before any proxy or custom catalog |
+| Provider CORS or API contract changes | Use direct supported flow; record and allowlist exact API/model CDN origins, then ask provider before any proxy or custom catalog |
 | T3K license differs by capture | Validate and display each license; skip unclear or incompatible captures |
 | Historical chain evidence is incomplete | Keep mappings draft with source links, confidence, and owner listening notes |
 | Neural/classic DSP gain and headroom differ | Normalize deliberately, add safety trim, measure transitions, avoid two amp stages by default |
